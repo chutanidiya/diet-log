@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pattern Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F1F4EF;
+    --paper:#FFFFFF;
+    --ink:#1F2E2B;
+    --ink-soft:#5B6B65;
+    --ink-faint:#92A099;
+    --line:#DCE3D9;
+    --line-strong:#C3CDBF;
+    --teal:#2F6E64;
+    --teal-soft:#DCEAE6;
+    --teal-deep:#1E4A43;
+    --clay:#C1622D;
+    --clay-soft:#F4DDC9;
+    --plum:#7A5C7E;
+    --plum-soft:#EAE1EA;
+    --gold:#B9892C;
+    --gold-soft:#F1E3C3;
+    --radius:10px;
+    --shadow: 0 1px 2px rgba(31,46,43,0.06), 0 4px 16px rgba(31,46,43,0.05);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px);
+    background-size: 100% 32px;
+    background-attachment:local;
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  body.modal-open{overflow:hidden;}
+  ::selection{background:var(--teal-soft);}
+  button{font-family:inherit;}
+  a{color:var(--teal-deep);}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:0.11em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+  h1,h2,h3{font-family:'Fraunces',serif;font-weight:600;margin:0;color:var(--ink);}
+  .shell{max-width:640px;margin:0 auto;padding:20px 16px 100px;}
+  /* HEADER */
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:6px 2px 18px;}
+  .topbar h1{font-size:26px;letter-spacing:-0.01em;}
+  .topbar .sub{margin-top:4px;}
+  .icon-btn{
+    width:36px;height:36px;border-radius:50%;border:1px solid var(--line-strong);
+    background:var(--paper);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;color:var(--ink-soft);flex-shrink:0;transition:transform .15s ease, background .15s ease;
+  }
+  .icon-btn:hover{background:var(--teal-soft);color:var(--teal-deep);}
+  .icon-btn:active{transform:scale(0.93);}
+  .icon-btn svg{width:17px;height:17px;}
+  /* TABS styled as ledger folder tabs */
+  .tabs{display:flex;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--line-strong);}
+  .tab{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;
+    padding:10px 14px 9px;border:1px solid transparent;border-bottom:none;
+    background:transparent;color:var(--ink-faint);cursor:pointer;
+    border-radius:8px 8px 0 0;position:relative;top:1px;
+    transition:color .15s ease;
+  }
+  .tab.active{
+    color:var(--teal-deep);background:var(--paper);
+    border-color:var(--line-strong);
+  }
+  .tab:not(.active):hover{color:var(--ink-soft);}
+  /* CARD */
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 18px 20px;margin-bottom:16px;box-shadow:var(--shadow);
+  }
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:10px;}
+  .card-head h2{font-size:19px;}
+  .card-head .count{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-faint);white-space:nowrap;}
+  /* DATE NAV */
+  .datenav{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:16px;}
+  .datenav button{background:none;border:none;cursor:pointer;color:var(--ink-soft);padding:6px;border-radius:6px;display:flex;}
+  .datenav button:hover{background:var(--teal-soft);color:var(--teal-deep);}
+  .datenav button:disabled{opacity:0.25;cursor:default;}
+  .datenav button:disabled:hover{background:none;color:var(--ink-soft);}
+  .datenav .daylabel{text-align:center;min-width:170px;}
+  .datenav .daylabel .big{font-family:'Fraunces',serif;font-size:17px;font-weight:600;}
+  .datenav .daylabel .small{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-faint);margin-top:1px;}
+  .streak{
+    display:inline-flex;align-items:center;gap:5px;font-family:'JetBrains Mono',monospace;
+    font-size:11px;color:var(--gold);background:var(--gold-soft);padding:3px 9px 3px 7px;border-radius:20px;
+    font-weight:600;margin:0 auto 14px;width:fit-content;
+  }
+  /* CATEGORY / CHIPS */
+  .category-block{margin-bottom:16px;}
+  .category-block:last-child{margin-bottom:0;}
+  .category-block .eyebrow{display:block;margin-bottom:8px;}
+  .chip-row{display:flex;flex-wrap:wrap;gap:7px;}
+  .chip{
+    font-size:13.5px;padding:7px 12px;border-radius:20px;border:1px solid var(--line-strong);
+    background:var(--paper);color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+    transition:all .12s ease; user-select:none;
+  }
+  .chip .tick{width:13px;height:13px;flex-shrink:0;opacity:0;transform:scale(0.5);transition:all .15s ease;}
+  .chip.on{background:var(--teal); border-color:var(--teal); color:#fff;}
+  .chip.on .tick{opacity:1;transform:scale(1);}
+  .chip:hover:not(.on){border-color:var(--teal); color:var(--teal-deep);}
+  .chip.extra{background:var(--clay-soft); border-color:var(--clay); color:#7a3c18;}
+  .chip.extra .x{margin-left:2px;opacity:0.6;font-size:11px;}
+  .chip.extra:hover .x{opacity:1;}
+  .chip.suggest{background:transparent;border-style:dashed;}
+  .add-extra-btn{
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--clay);background:none;
+    border:1px dashed var(--clay); border-radius:20px;padding:7px 13px;cursor:pointer;margin-top:14px;
+    display:inline-flex;align-items:center;gap:6px;font-weight:600;
+  }
+  .add-extra-btn:hover{background:var(--clay-soft);}
+  .extra-form{margin-top:12px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;}
+  .extra-form .row{display:flex;gap:8px;margin-bottom:8px;}
+  .extra-form input[type=text], .extra-form select{
+    flex:1;padding:8px 10px;border:1px solid var(--line-strong);border-radius:6px;font-family:inherit;font-size:13.5px;background:var(--paper);color:var(--ink);
+  }
+  .extra-form label.check{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-soft);margin-bottom:10px;}
+  .extras-today{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+  /* SYMPTOM ROWS */
+  .symptom-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);gap:10px;}
+  .symptom-row:last-child{border-bottom:none;padding-bottom:0;}
+  .symptom-row .sname{font-size:14.5px;font-weight:500;}
+  .tally{display:flex;gap:5px;cursor:pointer;position:relative;padding:4px 2px;}
+  .tally .stroke{width:4px;height:24px;background:var(--line-strong);border-radius:2px;transition:background .12s ease;}
+  .tally .stroke:nth-child(1){transform:rotate(-5deg);}
+  .tally .stroke:nth-child(2){transform:rotate(-2deg);}
+  .tally .stroke:nth-child(3){transform:rotate(1deg);}
+  .tally .stroke:nth-child(4){transform:rotate(4deg);}
+  .tally .stroke.filled{background:var(--plum);}
+  .tally.five::after{
+    content:'';position:absolute;left:-2px;right:-2px;top:50%;height:3px;background:var(--plum);
+    transform:translateY(-50%) rotate(-22deg);border-radius:2px;
+  }
+  .toggle-pill{display:flex;border:1px solid var(--line-strong);border-radius:20px;overflow:hidden;}
+  .toggle-pill button{
+    padding:6px 14px;border:none;background:var(--paper);color:var(--ink-soft);font-size:13px;cursor:pointer;font-family:inherit;
+  }
+  .toggle-pill button.active.yes{background:var(--clay);color:#fff;}
+  .toggle-pill button.active.no{background:var(--teal-soft);color:var(--teal-deep);}
+  .toggle-pill button + button{border-left:1px solid var(--line-strong);}
+  textarea.notes{
+    width:100%;border:1px solid var(--line-strong);border-radius:8px;padding:10px 12px;font-family:inherit;
+    font-size:13.5px;resize:vertical;min-height:60px;background:var(--bg);color:var(--ink);
+  }
+  /* STICKY SAVE BAR */
+  .stickybar{
+    position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent, var(--bg) 30%);
+    padding:18px 16px 16px;display:flex;justify-content:center;pointer-events:none;
+  }
+  .stickybar .inner{max-width:640px;width:100%;display:flex;justify-content:flex-end;align-items:center;gap:10px;pointer-events:none;}
+  .btn{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14px;padding:11px 20px;border-radius:8px;border:none;
+    cursor:pointer;pointer-events:all;transition:transform .1s ease, opacity .15s ease;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{background:var(--teal-deep);color:#fff;box-shadow:0 2px 10px rgba(30,74,67,0.3);}
+  .btn-primary:hover{background:var(--teal);}
+  .btn-ghost{background:var(--paper);color:var(--ink-soft);border:1px solid var(--line-strong);}
+  .btn-ghost:hover{border-color:var(--teal);color:var(--teal-deep);}
+  .saved-msg{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--teal-deep);pointer-events:none;opacity:0;transition:opacity .3s ease;}
+  .saved-msg.show{opacity:1;}
+  /* EMPTY STATES */
+  .empty-state{text-align:center;padding:40px 16px;color:var(--ink-soft);}
+  .empty-state h3{font-size:18px;margin-bottom:8px;}
+  .empty-state p{font-size:13.5px;color:var(--ink-faint);max-width:380px;margin:0 auto;}
+  .progress-track{height:6px;background:var(--line);border-radius:4px;max-width:200px;margin:18px auto 0;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--teal);border-radius:4px;}
+  /* HISTORY */
+  .history-item{
+    display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line);
+    cursor:pointer; gap:10px;
+  }
+  .history-item:last-child{border-bottom:none;}
+  .history-item:hover .hi-date{color:var(--teal-deep);}
+  .hi-date{font-family:'Fraunces',serif;font-weight:600;font-size:15px;}
+  .hi-sub{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-faint);margin-top:2px;}
+  .hi-dots{display:flex;gap:4px;}
+  .hi-dot{width:8px;height:8px;border-radius:50%;background:var(--line-strong);}
+  .hi-dot.flag{background:var(--clay);}
+  .hi-dot.good{background:var(--teal);}
+  .hi-chevron{color:var(--ink-faint);flex-shrink:0;}
+  /* INSIGHTS */
+  .symptom-select{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px;}
+  .spark-wrap{margin-bottom:6px;}
+  .spark-wrap svg{width:100%;height:60px;display:block;}
+  .insight-row{padding:13px 0;border-bottom:1px solid var(--line);}
+  .insight-row:last-child{border-bottom:none;}
+  .insight-row .ir-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;}
+  .insight-row .ir-cat{font-size:13.5px;font-weight:600;}
+  .insight-row .ir-stat{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-faint);}
+  .bar-track{height:8px;background:var(--line);border-radius:4px;position:relative;overflow:visible;}
+  .bar-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line-strong);}
+  .bar-fill{position:absolute;top:0;bottom:0;border-radius:4px;}
+  .bar-fill.pos{background:var(--teal);left:50%;}
+  .bar-fill.neg{background:var(--clay);right:50%;}
+  .ir-note{font-size:12px;color:var(--ink-faint);margin-top:6px;}
+  .disclaimer{font-size:12px;color:var(--ink-faint);font-style:italic;line-height:1.6;margin-top:4px;}
+  /* MODAL / ONBOARDING */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(31,46,43,0.5);display:flex;align-items:flex-end;justify-content:center;
+    z-index:50;backdrop-filter:blur(2px);
+  }
+  @media (min-width:640px){ .modal-overlay{align-items:center;} }
+  .modal{
+    background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:16px 16px 0 0;
+    padding:24px 20px 90px;position:relative;
+  }
+  @media (min-width:640px){ .modal{border-radius:16px;padding:30px 28px 96px;} }
+  .ob-progress{display:flex;gap:5px;margin-bottom:18px;}
+  .ob-progress .seg{height:3px;flex:1;background:var(--line-strong);border-radius:2px;}
+  .ob-progress .seg.done{background:var(--teal);}
+  .modal h2{font-size:23px;margin-bottom:6px;}
+  .modal p.lead{color:var(--ink-soft);font-size:14px;margin:0 0 18px;}
+  .skip-link{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-faint);background:none;border:none;cursor:pointer;text-decoration:underline;padding:0;}
+  .modal-footer{
+    position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent, var(--bg) 35%);
+    padding:18px 20px 20px;display:flex;justify-content:space-between;align-items:center;
+  }
+  @media (min-width:640px){.modal-footer{padding:18px 28px 26px;}}
+  /* SETTINGS PANEL reuses modal */
+  .settings-section{margin-bottom:22px;}
+  .settings-section h3{font-size:15px;margin-bottom:10px;}
+  .danger-zone{border-top:1px solid var(--line-strong);padding-top:16px;margin-top:6px;}
+  .small-btn{font-size:12.5px;padding:8px 13px;}
+  .toast{
+    position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+    padding:9px 18px;border-radius:20px;font-size:13px;z-index:80;opacity:0;pointer-events:none;transition:opacity .25s ease, transform .25s ease;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+  .field-label{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-faint);display:block;margin-bottom:6px;}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+  :focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+</style>
+</head>
+<body>
+<div id="app" class="shell"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------------------------------------------------
+   STORAGE — uses Claude artifact persistent storage when
+   available; falls back to localStorage automatically when
+   this file is self-hosted outside Claude (e.g. for a real
+   Notion embed). Same file works in both places.
+---------------------------------------------------------- */
+const hasClaudeStorage = typeof window.storage !== 'undefined';
+const store = {
+  async get(key){
+    if(hasClaudeStorage){
+      try{ const r = await window.storage.get(key, false); return r ? r.value : null; }
+      catch(e){ return null; }
+    } else {
+      const v = localStorage.getItem('pl:'+key);
+      return v === null ? null : v;
+    }
+  },
+  async set(key, value){
+    if(hasClaudeStorage){
+      try{ await window.storage.set(key, value, false); return true; }
+      catch(e){ return false; }
+    } else {
+      try{ localStorage.setItem('pl:'+key, value); return true; }
+      catch(e){ return false; }
+    }
+  },
+  async delete(key){
+    if(hasClaudeStorage){
+      try{ await window.storage.delete(key, false); }catch(e){}
+    } else {
+      localStorage.removeItem('pl:'+key);
+    }
+  },
+  async list(prefix){
+    if(hasClaudeStorage){
+      try{ const r = await window.storage.list(prefix, false); return r ? r.keys : []; }
+      catch(e){ return []; }
+    } else {
+      const keys = [];
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if(k && k.startsWith('pl:'+prefix)) keys.push(k.slice(3));
+      }
+      return keys;
+    }
+  }
+};
+
+/* ---------------------------------------------------------
+   STATIC DATA
+---------------------------------------------------------- */
+const CATEGORIES = [
+  {id:'veg', label:'Vegetables'},
+  {id:'fruit', label:'Fruits'},
+  {id:'wgrain', label:'Whole Grains'},
+  {id:'rgrain', label:'Refined Grains'},
+  {id:'legume', label:'Legumes & Plant Protein'},
+  {id:'meat', label:'Meat & Poultry'},
+  {id:'fish', label:'Fish & Seafood'},
+  {id:'dairy', label:'Dairy & Eggs'},
+  {id:'nuts', label:'Nuts & Seeds'},
+  {id:'sweet', label:'Sweets & Desserts'},
+  {id:'fried', label:'Fried & Fast Food'},
+  {id:'sugdrink', label:'Sugary Drinks'},
+  {id:'alcohol', label:'Alcohol'},
+  {id:'caffeine', label:'Caffeine'}
+];
+const CAT_MAP = Object.fromEntries(CATEGORIES.map(c=>[c.id,c]));
+
+const FOOD_PRESETS = {
+  veg:['Broccoli','Spinach','Carrots','Kale','Bell Peppers','Tomatoes','Onions','Cucumber','Sweet Potato','Zucchini','Lettuce/Salad'],
+  fruit:['Banana','Apple','Berries','Orange','Grapes','Avocado','Mango'],
+  wgrain:['Oats','Brown Rice','Quinoa','Whole Wheat Bread','Barley'],
+  rgrain:['White Rice','White Bread','Pasta','Crackers','Cereal'],
+  legume:['Black Beans','Chickpeas','Lentils','Peanuts','Edamame','Tofu/Tempeh'],
+  meat:['Chicken','Beef','Pork','Turkey','Bacon/Sausage'],
+  fish:['Salmon','Tuna','Shrimp','White Fish'],
+  dairy:['Eggs','Milk','Cheese','Yogurt','Butter'],
+  nuts:['Almonds','Walnuts','Cashews','Chia/Flax Seeds','Peanut Butter'],
+  sweet:['Chocolate','Cookies','Cake','Candy','Ice Cream'],
+  fried:['Fries','Fried Chicken','Pizza','Burgers'],
+  sugdrink:['Soda','Juice','Sweetened Coffee/Tea'],
+  alcohol:['Beer','Wine','Liquor/Cocktails'],
+  caffeine:['Coffee','Black/Green Tea','Energy Drinks']
+};
+
+const SYMPTOM_PRESETS = [
+  {id:'energy', name:'Energy Level', type:'scale'},
+  {id:'mood', name:'Mood', type:'scale'},
+  {id:'sleep', name:'Sleep Quality', type:'scale'},
+  {id:'digestion', name:'Digestion / Bloating', type:'scale'},
+  {id:'brainfog', name:'Brain Fog', type:'scale'},
+  {id:'jointpain', name:'Joint Pain', type:'scale'},
+  {id:'anxiety', name:'Anxiety', type:'scale'},
+  {id:'headache', name:'Headache', type:'toggle'},
+  {id:'skin', name:'Skin Breakouts', type:'toggle'},
+  {id:'nausea', name:'Nausea / Stomach Ache', type:'toggle'}
+];
+
+const TICK_SVG = '<svg class="tick" viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.7L13 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEV_L = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEV_R = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13a7.4 7.4 0 000-2l2-1.5-2-3.4-2.3 1a7.6 7.6 0 00-1.7-1L15 3.5h-4l-.4 2.6a7.6 7.6 0 00-1.7 1l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 000 2l-2 1.5 2 3.4 2.3-1a7.6 7.6 0 001.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 001.7-1l2.3 1 2-3.4-2-1.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+
+/* ---------------------------------------------------------
+   STATE
+---------------------------------------------------------- */
+let profile = null;            // {usualFoods:[{id,name,catId}], symptoms:[{id,name,type}]}
+let entriesCache = {};         // dateKey -> entry object
+let currentDate = todayKey();
+let view = 'today';            // today | history | insights
+let obStep = 0;                // onboarding step
+let obData = {usualFoods:[], symptoms:[]};
+let showExtraForm = false;
+let insightSymptomId = null;
+let modalMode = null;          // null | 'onboarding' | 'settings'
+let settingsTab = 'foods';
+
+function todayKey(){ return fmtKey(new Date()); }
+function fmtKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function parseKey(k){ const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); }
+function fmtBig(k){ const d=parseKey(k); return d.toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric'}); }
+function fmtRel(k){
+  if(k===todayKey()) return 'TODAY';
+  const y = new Date(); y.setDate(y.getDate()-1);
+  if(k===fmtKey(y)) return 'YESTERDAY';
+  const d=parseKey(k); return d.toLocaleDateString('en-US',{year:'numeric'});
+}
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+function blankEntry(date){
+  return {date, eaten:[], extras:[], symptomVals:{}, notes:''};
+}
+
+async function loadEntry(dateKey){
+  if(entriesCache[dateKey]) return entriesCache[dateKey];
+  const raw = await store.get('entry:'+dateKey);
+  const e = raw ? JSON.parse(raw) : blankEntry(dateKey);
+  entriesCache[dateKey] = e;
+  return e;
+}
+async function saveEntry(entry){
+  entriesCache[entry.date] = entry;
+  await store.set('entry:'+entry.date, JSON.stringify(entry));
+}
+async function loadAllEntries(){
+  const keys = await store.list('entry:');
+  const out = [];
+  for(const k of keys){
+    const dk = k.slice(6);
+    const e = await loadEntry(dk);
+    out.push(e);
+  }
+  out.sort((a,b)=> a.date < b.date ? 1 : -1);
+  return out;
+}
+
+async function loadProfile(){
+  const raw = await store.get('profile');
+  return raw ? JSON.parse(raw) : null;
+}
+async function saveProfile(){
+  await store.set('profile', JSON.stringify(profile));
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* ---------------------------------------------------------
+   INIT
+---------------------------------------------------------- */
+async function init(){
+  profile = await loadProfile();
+  if(!profile){
+    modalMode = 'onboarding';
+    obStep = 0;
+  }
+  await loadEntry(currentDate);
+  render();
+}
+
+/* ---------------------------------------------------------
+   RENDER — MASTER
+---------------------------------------------------------- */
+function render(){
+  const app = document.getElementById('app');
+  let html = '';
+  html += renderTopbar();
+  if(profile){
+    html += renderTabs();
+    if(view==='today') html += renderTodayShell();
+    else if(view==='history') html += renderHistoryShell();
+    else if(view==='insights') html += renderInsightsShell();
+  } else {
+    html += `<div class="empty-state"><h3>Setting things up…</h3></div>`;
+  }
+  app.innerHTML = html;
+
+  // modal-overlay elements live outside #app, so any previous one must be
+  // explicitly removed before a fresh one is appended on re-render
+  document.querySelectorAll('body > .modal-overlay').forEach(el=>el.remove());
+
+  if(modalMode){
+    const wrap = document.createElement('div');
+    wrap.innerHTML = modalMode==='onboarding' ? renderOnboarding() : renderSettings();
+    document.body.appendChild(wrap.firstElementChild);
+    document.body.classList.add('modal-open');
+  } else {
+    document.body.classList.remove('modal-open');
+  }
+
+  if(view==='today' && profile) renderTodayAsync();
+  if(view==='history' && profile) renderHistoryAsync();
+  if(view==='insights' && profile) renderInsightsAsync();
+}
+
+function renderTopbar(){
+  return `
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">PERSONAL HEALTH LEDGER</div>
+      <h1>Pattern Log</h1>
+    </div>
+    ${profile ? `<button class="icon-btn" data-action="open-settings" aria-label="Settings">${GEAR_SVG}</button>` : ''}
+  </div>`;
+}
+
+function renderTabs(){
+  const tabs = [['today','Today'],['history','History'],['insights','Insights']];
+  return `<div class="tabs">${tabs.map(([id,label])=>
+    `<button class="tab ${view===id?'active':''}" data-action="set-view" data-view="${id}">${label}</button>`
+  ).join('')}</div>`;
+}
+
+/* ---------------------------------------------------------
+   TODAY VIEW
+---------------------------------------------------------- */
+function renderTodayShell(){
+  return `<div id="today-content"><div class="empty-state"><h3>Loading…</h3></div></div>`;
+}
+
+async function renderTodayAsync(){
+  const entry = await loadEntry(currentDate);
+  const allEntries = await loadAllEntries();
+  const streak = computeStreak(allEntries);
+  const isToday = currentDate === todayKey();
+  const isFuture = currentDate > todayKey();
+
+  let html = '';
+  html += `<div class="datenav">
+    <button data-action="nav-day" data-dir="-1" aria-label="Previous day">${CHEV_L}</button>
+    <div class="daylabel">
+      <div class="big">${fmtBig(currentDate)}</div>
+      <div class="small">${fmtRel(currentDate)}</div>
+    </div>
+    <button data-action="nav-day" data-dir="1" aria-label="Next day" ${isToday?'disabled':''}>${CHEV_R}</button>
+  </div>`;
+
+  if(streak>1 && isToday){
+    html += `<div class="streak">🔥 ${streak}-day streak</div>`;
+  }
+
+  // FOOD CARD
+  const groups = {};
+  profile.usualFoods.forEach(f=>{ (groups[f.catId] = groups[f.catId]||[]).push(f); });
+  const catIdsWithFoods = CATEGORIES.map(c=>c.id).filter(id=>groups[id] && groups[id].length);
+
+  html += `<div class="card">
+    <div class="card-head">
+      <h2>What did you eat?</h2>
+      <span class="count">${entry.eaten.length + entry.extras.length} logged</span>
+    </div>`;
+
+  if(catIdsWithFoods.length===0){
+    html += `<p style="color:var(--ink-soft);font-size:13.5px;">No usual foods set up yet. Open Settings to add some, or just log extras below.</p>`;
+  }
+
+  catIdsWithFoods.forEach(catId=>{
+    html += `<div class="category-block">
+      <span class="eyebrow">${CAT_MAP[catId].label}</span>
+      <div class="chip-row">`;
+    groups[catId].forEach(f=>{
+      const on = entry.eaten.includes(f.id);
+      html += `<button class="chip ${on?'on':''}" data-action="toggle-food" data-fid="${f.id}">${TICK_SVG}<span>${escapeHtml(f.name)}</span></button>`;
+    });
+    html += `</div></div>`;
+  });
+
+  html += `<button class="add-extra-btn" data-action="toggle-extra-form">+ Add something different</button>`;
+
+  if(showExtraForm){
+    html += `<div class="extra-form">
+      <div class="row">
+        <input type="text" id="extra-name" placeholder="e.g. Sushi, gas station burrito…" maxlength="60">
+      </div>
+      <div class="row">
+        <select id="extra-cat">
+          ${CATEGORIES.map(c=>`<option value="${c.id}">${c.label}</option>`).join('')}
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="extra-remember"> Remember this as a usual food</label>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary small-btn" data-action="add-extra">Add</button>
+        <button class="btn btn-ghost small-btn" data-action="toggle-extra-form">Cancel</button>
+      </div>
+    </div>`;
+  }
+
+  if(entry.extras.length){
+    html += `<div class="extras-today">`;
+    entry.extras.forEach((ex,i)=>{
+      html += `<span class="chip extra">${escapeHtml(ex.name)} · ${CAT_MAP[ex.catId] ? CAT_MAP[ex.catId].label : 'Other'}<span class="x" data-action="remove-extra" data-idx="${i}">✕</span></span>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `</div>`; // end food card
+
+  // SYMPTOM CARD
+  if(profile.symptoms.length){
+    html += `<div class="card">
+      <div class="card-head"><h2>How are you feeling?</h2></div>`;
+    profile.symptoms.forEach(s=>{
+      const val = entry.symptomVals[s.id];
+      if(s.type==='scale'){
+        const v = val||0;
+        html += `<div class="symptom-row">
+          <span class="sname">${escapeHtml(s.name)}</span>
+          <div class="tally ${v===5?'five':''}" data-action="set-symptom" data-sid="${s.id}">
+            ${[1,2,3,4,5].map(n=>`<span class="stroke ${n<=v?'filled':''}" data-tally-val="${n}"></span>`).join('')}
+          </div>
+        </div>`;
+      } else {
+        const isYes = val===true, isNo = val===false;
+        html += `<div class="symptom-row">
+          <span class="sname">${escapeHtml(s.name)}</span>
+          <div class="toggle-pill">
+            <button class="${isNo?'active no':''}" data-action="set-toggle" data-sid="${s.id}" data-val="false">No</button>
+            <button class="${isYes?'active yes':''}" data-action="set-toggle" data-sid="${s.id}" data-val="true">Yes</button>
+          </div>
+        </div>`;
+      }
+    });
+    html += `</div>`;
+  }
+
+  // NOTES CARD
+  html += `<div class="card">
+    <div class="card-head"><h2 style="font-size:16px;">Notes</h2></div>
+    <textarea class="notes" id="entry-notes" placeholder="Anything else worth remembering about today?">${escapeHtml(entry.notes||'')}</textarea>
+  </div>`;
+
+  html += `<div class="stickybar"><div class="inner">
+    <span class="saved-msg" id="saved-msg">Saved ✓</span>
+    <button class="btn btn-primary" data-action="save-entry">Save entry</button>
+  </div></div>`;
+
+  document.getElementById('today-content').innerHTML = html;
+  bindTallyHover();
+}
+
+function computeStreak(allEntries){
+  const withData = new Set(allEntries.filter(e=>e.eaten.length || e.extras.length || Object.keys(e.symptomVals).length).map(e=>e.date));
+  let streak=0;
+  let d = new Date();
+  while(true){
+    const k = fmtKey(d);
+    if(withData.has(k)){ streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+function bindTallyHover(){ /* reserved for future hover preview */ }
+
+/* ---------------------------------------------------------
+   HISTORY VIEW
+---------------------------------------------------------- */
+function renderHistoryShell(){
+  return `<div id="history-content"><div class="empty-state"><h3>Loading…</h3></div></div>`;
+}
+
+async function renderHistoryAsync(){
+  const entries = await loadAllEntries();
+  const withData = entries.filter(e=>e.eaten.length || e.extras.length || Object.keys(e.symptomVals).length || e.notes);
+  const el = document.getElementById('history-content');
+  if(!withData.length){
+    el.innerHTML = `<div class="empty-state">
+      <h3>No entries yet</h3>
+      <p>Log today's food and how you're feeling, and it'll show up here.</p>
+    </div>`;
+    return;
+  }
+  let html = `<div class="card">`;
+  withData.forEach(e=>{
+    const foodCount = e.eaten.length + e.extras.length;
+    const flagCount = Object.entries(e.symptomVals).filter(([sid,v])=>{
+      const s = profile.symptoms.find(s=>s.id===sid);
+      if(!s) return false;
+      return s.type==='toggle' ? v===true : v>=4;
+    }).length;
+    const goodCount = Object.entries(e.symptomVals).filter(([sid,v])=>{
+      const s = profile.symptoms.find(s=>s.id===sid);
+      if(!s || s.type!=='scale') return false;
+      return v<=2;
+    }).length;
+    html += `<div class="history-item" data-action="open-day" data-date="${e.date}">
+      <div>
+        <div class="hi-date">${fmtBig(e.date)}</div>
+        <div class="hi-sub">${foodCount} food${foodCount===1?'':'s'} logged${e.notes?' · note added':''}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="hi-dots">
+          ${Array.from({length:Math.min(flagCount,4)}).map(()=>`<span class="hi-dot flag"></span>`).join('')}
+          ${Array.from({length:Math.min(goodCount,4)}).map(()=>`<span class="hi-dot good"></span>`).join('')}
+        </div>
+        <span class="hi-chevron">${CHEV_R}</span>
+      </div>
+    </div>`;
+  });
+  html += `</div>`;
+  el.innerHTML = html;
+}
+
+/* ---------------------------------------------------------
+   INSIGHTS VIEW
+---------------------------------------------------------- */
+function renderInsightsShell(){
+  return `<div id="insights-content"><div class="empty-state"><h3>Loading…</h3></div></div>`;
+}
+
+async function renderInsightsAsync(){
+  const entries = (await loadAllEntries()).filter(e=>e.eaten.length || e.extras.length || Object.keys(e.symptomVals).length);
+  const el = document.getElementById('insights-content');
+  const MIN_ENTRIES = 5;
+
+  if(entries.length < MIN_ENTRIES){
+    el.innerHTML = `<div class="card empty-state">
+      <h3>Keep logging</h3>
+      <p>Patterns need a bit of data to be trustworthy. You're at ${entries.length} of ${MIN_ENTRIES} entries — insights unlock once you've logged a few more days.</p>
+      <div class="progress-track"><div class="progress-fill" style="width:${(entries.length/MIN_ENTRIES)*100}%"></div></div>
+    </div>`;
+    return;
+  }
+
+  if(!insightSymptomId || !profile.symptoms.find(s=>s.id===insightSymptomId)){
+    insightSymptomId = profile.symptoms[0] ? profile.symptoms[0].id : null;
+  }
+  if(!insightSymptomId){
+    el.innerHTML = `<div class="card empty-state"><h3>No symptoms tracked</h3><p>Add a symptom in Settings to start seeing patterns.</p></div>`;
+    return;
+  }
+
+  const symptom = profile.symptoms.find(s=>s.id===insightSymptomId);
+
+  let html = `<div class="card">
+    <div class="eyebrow" style="margin-bottom:10px;">VIEWING PATTERNS FOR</div>
+    <div class="symptom-select">`;
+  profile.symptoms.forEach(s=>{
+    html += `<button class="chip ${s.id===insightSymptomId?'on':''}" data-action="select-insight-symptom" data-sid="${s.id}">${escapeHtml(s.name)}</button>`;
+  });
+  html += `</div>`;
+
+  // Sparkline of symptom over time
+  const symEntries = entries.filter(e=> e.symptomVals[symptom.id]!==undefined).slice(0,30).reverse();
+  if(symEntries.length>=2 && symptom.type==='scale'){
+    html += `<div class="spark-wrap">${renderSparkline(symEntries.map(e=>e.symptomVals[symptom.id]))}</div>
+    <div class="ir-note">${escapeHtml(symptom.name)} over your last ${symEntries.length} logged days</div>`;
+  }
+  html += `</div>`;
+
+  // Correlation ledger
+  const rows = computeCorrelations(entries, symptom);
+  html += `<div class="card">
+    <div class="card-head"><h2 style="font-size:16px;">Foods associated with ${escapeHtml(symptom.name).toLowerCase()}</h2></div>`;
+
+  if(!rows.length){
+    html += `<p style="color:var(--ink-soft);font-size:13.5px;">Not enough variation yet to compare foods against this symptom. Keep logging different days.</p>`;
+  } else {
+    rows.slice(0,8).forEach(r=>{
+      const widthPct = Math.min(Math.abs(r.deltaPct)*50, 50);
+      html += `<div class="insight-row">
+        <div class="ir-top">
+          <span class="ir-cat">${escapeHtml(CAT_MAP[r.catId].label)}</span>
+          <span class="ir-stat">${r.statText}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-mid"></div>
+          <div class="bar-fill ${r.delta>=0?'pos':'neg'}" style="width:${widthPct}%;"></div>
+        </div>
+      </div>`;
+    });
+  }
+  html += `<p class="disclaimer">These patterns come from your own logs and small sample sizes — treat them as a starting point for noticing trends, not a diagnosis. If a symptom is persistent or severe, it's worth bringing to a doctor.</p>`;
+  html += `</div>`;
+
+  el.innerHTML = html;
+}
+
+function renderSparkline(values){
+  const w=600,h=60,pad=6;
+  const max=5,min=1;
+  const pts = values.map((v,i)=>{
+    const x = pad + (i/(values.length-1||1))*(w-pad*2);
+    const y = h-pad - ((v-min)/(max-min||1))*(h-pad*2);
+    return [x,y];
+  });
+  const path = pts.map((p,i)=> (i===0?'M':'L')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const last = pts[pts.length-1];
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <path d="${path}" fill="none" stroke="#7A5C7E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="4" fill="#7A5C7E"/>
+  </svg>`;
+}
+
+function computeCorrelations(entries, symptom){
+  const results = [];
+  CATEGORIES.forEach(cat=>{
+    const presentDays = [];
+    const absentDays = [];
+    entries.forEach(e=>{
+      const val = e.symptomVals[symptom.id];
+      if(val===undefined) return;
+      const hasCat = entryHasCategory(e, cat.id);
+      if(hasCat) presentDays.push(val); else absentDays.push(val);
+    });
+    if(presentDays.length<2 || absentDays.length<2) return;
+
+    if(symptom.type==='scale'){
+      const avgP = average(presentDays), avgA = average(absentDays);
+      const delta = avgP - avgA;
+      if(Math.abs(delta) < 0.35) return;
+      results.push({
+        catId:cat.id, delta, deltaPct: delta/4,
+        statText: `${avgP.toFixed(1)} vs ${avgA.toFixed(1)} avg · ${presentDays.length}/${entries.length} days`
+      });
+    } else {
+      const rateP = presentDays.filter(v=>v===true).length/presentDays.length;
+      const rateA = absentDays.filter(v=>v===true).length/absentDays.length;
+      const delta = rateP - rateA;
+      if(Math.abs(delta) < 0.2) return;
+      results.push({
+        catId:cat.id, delta:delta*4, deltaPct: delta,
+        statText: `${Math.round(rateP*100)}% vs ${Math.round(rateA*100)}% · ${presentDays.length}/${entries.length} days`
+      });
+    }
+  });
+  results.sort((a,b)=> Math.abs(b.delta)-Math.abs(a.delta));
+  return results;
+}
+
+function entryHasCategory(entry, catId){
+  const usualIds = profile.usualFoods.filter(f=>f.catId===catId).map(f=>f.id);
+  if(entry.eaten.some(id=>usualIds.includes(id))) return true;
+  if(entry.extras.some(ex=>ex.catId===catId)) return true;
+  return false;
+}
+function average(arr){ return arr.reduce((a,b)=>a+b,0)/arr.length; }
+
+/* ---------------------------------------------------------
+   ONBOARDING
+---------------------------------------------------------- */
+function renderOnboarding(){
+  const total = 3;
+  let inner = '';
+  if(obStep===0){
+    inner = `
+      <h2>Let's build your baseline</h2>
+      <p class="lead">Most days you eat roughly the same foods. Tell Pattern Log what's "normal" for you once, and logging each day becomes a quick check-off — you'll only need to type when something's different.</p>
+      <p class="lead">Takes about a minute. You can always change this later in Settings.</p>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <button class="btn btn-primary" data-action="ob-next">Let's go</button>
+        <button class="skip-link" data-action="ob-quickstart">Skip — use a default starter list</button>
+      </div>
+    `;
+    return wrapModal(inner, 0, total, false);
+  }
+  if(obStep===1){
+    inner = `
+      <div class="ob-progress">${progressSegs(1,total)}</div>
+      <div class="eyebrow">STEP 1 OF 2</div>
+      <h2>What do you usually eat?</h2>
+      <p class="lead">Tap anything that's a regular part of your diet. Don't see it? Type it in below the category.</p>
+      ${CATEGORIES.map(cat=>obCategoryBlock(cat)).join('')}
+    `;
+    return wrapModal(inner, 1, total, true);
+  }
+  if(obStep===2){
+    inner = `
+      <div class="ob-progress">${progressSegs(2,total)}</div>
+      <div class="eyebrow">STEP 2 OF 2</div>
+      <h2>What do you want to track?</h2>
+      <p class="lead">Pick the physical or mental symptoms you're curious about. You can add your own too.</p>
+      <div class="chip-row" style="margin-bottom:14px;">
+        ${SYMPTOM_PRESETS.map(s=>{
+          const on = obData.symptoms.find(x=>x.id===s.id);
+          return `<button class="chip ${on?'on':''}" data-action="ob-toggle-symptom" data-sid="${s.id}">${TICK_SVG}<span>${s.name}</span></button>`;
+        }).join('')}
+        ${obData.symptoms.filter(s=>!SYMPTOM_PRESETS.find(p=>p.id===s.id)).map(s=>
+          `<span class="chip on">${TICK_SVG}<span>${escapeHtml(s.name)}</span></span>`
+        ).join('')}
+      </div>
+      <div class="extra-form">
+        <div class="row"><input type="text" id="ob-custom-symptom" placeholder="Add your own symptom…" maxlength="40"></div>
+        <div class="row">
+          <select id="ob-custom-type">
+            <option value="scale">Rate 1–5 (e.g. severity, energy)</option>
+            <option value="toggle">Yes / No (e.g. happened or not)</option>
+          </select>
+          <button class="btn btn-ghost small-btn" data-action="ob-add-custom-symptom">Add</button>
+        </div>
+      </div>
+    `;
+    return wrapModal(inner, 2, total, true);
+  }
+  // step 3 = done
+  inner = `
+    <div class="eyebrow">ALL SET</div>
+    <h2>You're ready to log</h2>
+    <p class="lead">You picked <strong>${obData.usualFoods.length}</strong> usual foods across your categories, and you're tracking <strong>${obData.symptoms.length}</strong> symptom${obData.symptoms.length===1?'':'s'}. Once you've logged a handful of days, the Insights tab will start surfacing patterns.</p>
+    <button class="btn btn-primary" data-action="ob-finish">Start logging</button>
+  `;
+  return wrapModal(inner, 3, total, false);
+}
+
+function progressSegs(step,total){
+  let s='';
+  for(let i=1;i<=total;i++) s += `<div class="seg ${i<=step?'done':''}"></div>`;
+  return s;
+}
+
+function obCategoryBlock(cat){
+  const presets = FOOD_PRESETS[cat.id]||[];
+  const selectedCustom = obData.usualFoods.filter(f=>f.catId===cat.id && !presets.includes(f.name));
+  return `<div class="category-block">
+    <span class="eyebrow">${cat.label}</span>
+    <div class="chip-row">
+      ${presets.map(name=>{
+        const on = obData.usualFoods.find(f=>f.catId===cat.id && f.name===name);
+        return `<button class="chip ${on?'on':''}" data-action="ob-toggle-food" data-cat="${cat.id}" data-name="${escapeAttr(name)}">${TICK_SVG}<span>${name}</span></button>`;
+      }).join('')}
+      ${selectedCustom.map(f=>`<span class="chip on">${TICK_SVG}<span>${escapeHtml(f.name)}</span></span>`).join('')}
+    </div>
+    <div style="margin-top:8px;display:flex;gap:6px;">
+      <input type="text" class="ob-custom-food-input" data-cat="${cat.id}" placeholder="Add another…" maxlength="40"
+        style="flex:1;padding:6px 10px;border:1px solid var(--line-strong);border-radius:6px;font-size:13px;font-family:inherit;background:var(--paper);">
+    </div>
+  </div>`;
+}
+
+function wrapModal(inner, step, total, showNav){
+  let footer = '';
+  if(showNav){
+    footer = `<div class="modal-footer">
+      <button class="btn btn-ghost" data-action="ob-back">Back</button>
+      <button class="btn btn-primary" data-action="ob-next">${step===total-1?'Review':'Continue'}</button>
+    </div>`;
+  }
+  return `<div class="modal-overlay"><div class="modal">${inner}${footer}</div></div>`;
+}
+
+function defaultStarterProfile(){
+  const usualFoods = [];
+  ['veg','fruit','wgrain','legume','meat','dairy','nuts','caffeine'].forEach(catId=>{
+    (FOOD_PRESETS[catId]||[]).slice(0,3).forEach(name=>{
+      usualFoods.push({id:uid(), catId, name});
+    });
+  });
+  const symptoms = SYMPTOM_PRESETS.map(s=>({id:s.id, name:s.name, type:s.type}));
+  return {usualFoods, symptoms};
+}
+
+/* ---------------------------------------------------------
+   SETTINGS MODAL
+---------------------------------------------------------- */
+function renderSettings(){
+  let inner = `
+    <h2>Settings</h2>
+    <p class="lead">Adjust your usual foods and tracked symptoms anytime.</p>
+    <div class="tabs" style="margin-bottom:18px;">
+      <button class="tab ${settingsTab==='foods'?'active':''}" data-action="settings-tab" data-tab="foods">Usual Foods</button>
+      <button class="tab ${settingsTab==='symptoms'?'active':''}" data-action="settings-tab" data-tab="symptoms">Symptoms</button>
+      <button class="tab ${settingsTab==='data'?'active':''}" data-action="settings-tab" data-tab="data">Data</button>
+    </div>
+  `;
+  if(settingsTab==='foods'){
+    inner += CATEGORIES.map(cat=>{
+      const presets = FOOD_PRESETS[cat.id]||[];
+      const items = profile.usualFoods.filter(f=>f.catId===cat.id);
+      const presetNamesOn = new Set(items.map(f=>f.name));
+      const customItems = items.filter(f=>!presets.includes(f.name));
+      return `<div class="category-block">
+        <span class="eyebrow">${cat.label}</span>
+        <div class="chip-row">
+          ${presets.map(name=>{
+            const on = presetNamesOn.has(name);
+            return `<button class="chip ${on?'on':''}" data-action="settings-toggle-preset" data-cat="${cat.id}" data-name="${escapeAttr(name)}">${TICK_SVG}<span>${name}</span></button>`;
+          }).join('')}
+          ${customItems.map(f=>`<span class="chip on">${TICK_SVG}<span>${escapeHtml(f.name)}</span><span class="x" data-action="settings-remove-food" data-fid="${f.id}">✕</span></span>`).join('')}
+        </div>
+        <div style="margin-top:8px;display:flex;gap:6px;">
+          <input type="text" class="settings-custom-food" data-cat="${cat.id}" placeholder="Add another…" maxlength="40"
+            style="flex:1;padding:6px 10px;border:1px solid var(--line-strong);border-radius:6px;font-size:13px;font-family:inherit;background:var(--paper);">
+        </div>
+      </div>`;
+    }).join('');
+  } else if(settingsTab==='symptoms'){
+    inner += `<div class="chip-row" style="margin-bottom:14px;">
+      ${SYMPTOM_PRESETS.map(s=>{
+        const on = profile.symptoms.find(x=>x.id===s.id);
+        return `<button class="chip ${on?'on':''}" data-action="settings-toggle-symptom" data-sid="${s.id}">${TICK_SVG}<span>${s.name}</span></button>`;
+      }).join('')}
+      ${profile.symptoms.filter(s=>!SYMPTOM_PRESETS.find(p=>p.id===s.id)).map(s=>
+        `<span class="chip on">${TICK_SVG}<span>${escapeHtml(s.name)}</span><span class="x" data-action="settings-remove-symptom" data-sid="${s.id}">✕</span></span>`
+      ).join('')}
+    </div>
+    <div class="extra-form">
+      <div class="row"><input type="text" id="settings-custom-symptom" placeholder="Add your own symptom…" maxlength="40"></div>
+      <div class="row">
+        <select id="settings-custom-type">
+          <option value="scale">Rate 1–5</option>
+          <option value="toggle">Yes / No</option>
+        </select>
+        <button class="btn btn-ghost small-btn" data-action="settings-add-custom-symptom">Add</button>
+      </div>
+    </div>`;
+  } else if(settingsTab==='data'){
+    inner += `
+    <div class="settings-section">
+      <h3>Export</h3>
+      <p style="font-size:13px;color:var(--ink-soft);margin-bottom:10px;">Download everything you've logged as a JSON file — useful as a backup or if you move this app elsewhere.</p>
+      <button class="btn btn-ghost small-btn" data-action="export-data">Export data (.json)</button>
+    </div>
+    <div class="settings-section danger-zone">
+      <h3>Clear all data</h3>
+      <p style="font-size:13px;color:var(--ink-soft);margin-bottom:10px;">Permanently deletes your profile and every logged entry from this app.</p>
+      <button class="btn btn-ghost small-btn" style="color:var(--clay);border-color:var(--clay);" data-action="clear-data">Clear everything</button>
+    </div>`;
+  }
+
+  inner += `<div class="modal-footer" style="position:sticky;">
+    <span></span>
+    <button class="btn btn-primary" data-action="close-settings">Done</button>
+  </div>`;
+  return `<div class="modal-overlay"><div class="modal">${inner}</div></div>`;
+}
+
+/* ---------------------------------------------------------
+   HELPERS
+---------------------------------------------------------- */
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeAttr(s){ return escapeHtml(s).replace(/"/g,'&quot;'); }
+
+/* ---------------------------------------------------------
+   EVENT DELEGATION
+---------------------------------------------------------- */
+document.addEventListener('click', async function(e){
+  const t = e.target.closest('[data-action]');
+  if(!t) return;
+  const action = t.dataset.action;
+
+  if(action==='set-view'){ view = t.dataset.view; render(); }
+  else if(action==='open-settings'){ settingsTab='foods'; modalMode='settings'; render(); }
+  else if(action==='close-settings'){ modalMode=null; await saveProfile(); render(); }
+
+  else if(action==='nav-day'){
+    const d = parseKey(currentDate);
+    d.setDate(d.getDate()+parseInt(t.dataset.dir,10));
+    const k = fmtKey(d);
+    if(k > todayKey()) return;
+    currentDate = k;
+    showExtraForm = false;
+    await loadEntry(currentDate);
+    render();
+  }
+
+  else if(action==='toggle-food'){
+    const entry = await loadEntry(currentDate);
+    const fid = t.dataset.fid;
+    const idx = entry.eaten.indexOf(fid);
+    if(idx>-1) entry.eaten.splice(idx,1); else entry.eaten.push(fid);
+    await renderTodayAsync();
+  }
+
+  else if(action==='toggle-extra-form'){
+    showExtraForm = !showExtraForm;
+    await renderTodayAsync();
+  }
+
+  else if(action==='add-extra'){
+    const nameEl = document.getElementById('extra-name');
+    const catEl = document.getElementById('extra-cat');
+    const rememberEl = document.getElementById('extra-remember');
+    const name = nameEl.value.trim();
+    if(!name){ nameEl.focus(); return; }
+    const catId = catEl.value;
+    const entry = await loadEntry(currentDate);
+    entry.extras.push({name, catId});
+    if(rememberEl.checked){
+      profile.usualFoods.push({id:uid(), catId, name});
+      await saveProfile();
+    }
+    showExtraForm = false;
+    await renderTodayAsync();
+  }
+
+  else if(action==='remove-extra'){
+    const entry = await loadEntry(currentDate);
+    entry.extras.splice(parseInt(t.dataset.idx,10),1);
+    await renderTodayAsync();
+  }
+
+  else if(action==='set-toggle'){
+    const entry = await loadEntry(currentDate);
+    entry.symptomVals[t.dataset.sid] = t.dataset.val==='true';
+    await renderTodayAsync();
+  }
+
+  else if(action==='save-entry'){
+    const entry = await loadEntry(currentDate);
+    entry.notes = document.getElementById('entry-notes').value;
+    await saveEntry(entry);
+    const msg = document.getElementById('saved-msg');
+    if(msg){ msg.classList.add('show'); setTimeout(()=>msg.classList.remove('show'),1600); }
+    showToast('Entry saved');
+  }
+
+  else if(action==='open-day'){
+    currentDate = t.dataset.date;
+    view = 'today';
+    showExtraForm = false;
+    await loadEntry(currentDate);
+    render();
+  }
+
+  else if(action==='select-insight-symptom'){
+    insightSymptomId = t.dataset.sid;
+    await renderInsightsAsync();
+  }
+
+  // ONBOARDING
+  else if(action==='ob-quickstart'){
+    const d = defaultStarterProfile();
+    obData = d;
+    profile = {usualFoods:d.usualFoods, symptoms:d.symptoms};
+    await saveProfile();
+    modalMode = null;
+    render();
+  }
+  else if(action==='ob-next'){
+    if(obStep===1){ collectCustomFoodInputs(); }
+    obStep++;
+    render();
+  }
+  else if(action==='ob-back'){ obStep--; render(); }
+  else if(action==='ob-toggle-food'){
+    const catId = t.dataset.cat, name = t.dataset.name;
+    const idx = obData.usualFoods.findIndex(f=>f.catId===catId && f.name===name);
+    if(idx>-1) obData.usualFoods.splice(idx,1);
+    else obData.usualFoods.push({id:uid(), catId, name});
+    render();
+  }
+  else if(action==='ob-toggle-symptom'){
+    const sid = t.dataset.sid;
+    const preset = SYMPTOM_PRESETS.find(s=>s.id===sid);
+    const idx = obData.symptoms.findIndex(s=>s.id===sid);
+    if(idx>-1) obData.symptoms.splice(idx,1);
+    else obData.symptoms.push({id:preset.id, name:preset.name, type:preset.type});
+    render();
+  }
+  else if(action==='ob-add-custom-symptom'){
+    const inp = document.getElementById('ob-custom-symptom');
+    const typeSel = document.getElementById('ob-custom-type');
+    const name = inp.value.trim();
+    if(!name) return;
+    obData.symptoms.push({id:'c_'+uid(), name, type:typeSel.value});
+    render();
+  }
+  else if(action==='ob-finish'){
+    profile = {usualFoods:obData.usualFoods, symptoms:obData.symptoms};
+    await saveProfile();
+    modalMode = null;
+    render();
+  }
+
+  // SETTINGS
+  else if(action==='settings-tab'){ settingsTab = t.dataset.tab; render(); }
+  else if(action==='settings-toggle-preset'){
+    const catId = t.dataset.cat, name = t.dataset.name;
+    const idx = profile.usualFoods.findIndex(f=>f.catId===catId && f.name===name);
+    if(idx>-1) profile.usualFoods.splice(idx,1);
+    else profile.usualFoods.push({id:uid(), catId, name});
+    await saveProfile();
+    render();
+  }
+  else if(action==='settings-remove-food'){
+    profile.usualFoods = profile.usualFoods.filter(f=>f.id!==t.dataset.fid);
+    await saveProfile();
+    render();
+  }
+  else if(action==='settings-toggle-symptom'){
+    const sid = t.dataset.sid;
+    const preset = SYMPTOM_PRESETS.find(s=>s.id===sid);
+    const idx = profile.symptoms.findIndex(s=>s.id===sid);
+    if(idx>-1) profile.symptoms.splice(idx,1);
+    else profile.symptoms.push({id:preset.id, name:preset.name, type:preset.type});
+    await saveProfile();
+    render();
+  }
+  else if(action==='settings-remove-symptom'){
+    profile.symptoms = profile.symptoms.filter(s=>s.id!==t.dataset.sid);
+    await saveProfile();
+    render();
+  }
+  else if(action==='settings-add-custom-symptom'){
+    const inp = document.getElementById('settings-custom-symptom');
+    const typeSel = document.getElementById('settings-custom-type');
+    const name = inp.value.trim();
+    if(!name) return;
+    profile.symptoms.push({id:'c_'+uid(), name, type:typeSel.value});
+    await saveProfile();
+    render();
+  }
+  else if(action==='export-data'){
+    const entries = await loadAllEntries();
+    const payload = {profile, entries, exportedAt:new Date().toISOString()};
+    const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'pattern-log-export.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Export downloaded');
+  }
+  else if(action==='clear-data'){
+    if(!confirm('This permanently deletes your profile and all logged entries. Continue?')) return;
+    const keys = await store.list('entry:');
+    for(const k of keys) await store.delete(k);
+    await store.delete('profile');
+    profile = null; entriesCache = {}; modalMode='onboarding'; obStep=0; obData={usualFoods:[],symptoms:[]};
+    render();
+  }
+});
+
+// Tally widget click (delegated separately to read stroke index)
+document.addEventListener('click', async function(e){
+  const stroke = e.target.closest('.stroke');
+  if(stroke){
+    const tally = stroke.closest('.tally');
+    const sid = tally.dataset.sid;
+    const val = parseInt(stroke.dataset.tallyVal,10);
+    const entry = await loadEntry(currentDate);
+    // clicking the same top value again clears it
+    entry.symptomVals[sid] = (entry.symptomVals[sid]===val) ? 0 : val;
+    if(entry.symptomVals[sid]===0) delete entry.symptomVals[sid];
+    await renderTodayAsync();
+    return;
+  }
+});
+
+// Enter key handlers for custom-food / custom-symptom inputs
+document.addEventListener('keydown', function(e){
+  if(e.key!=='Enter') return;
+  if(e.target.id==='extra-name'){ e.preventDefault(); document.querySelector('[data-action="add-extra"]').click(); }
+  if(e.target.id==='ob-custom-symptom'){ e.preventDefault(); document.querySelector('[data-action="ob-add-custom-symptom"]').click(); }
+  if(e.target.id==='settings-custom-symptom'){ e.preventDefault(); document.querySelector('[data-action="settings-add-custom-symptom"]').click(); }
+  if(e.target.classList.contains('ob-custom-food-input')){
+    e.preventDefault();
+    const catId = e.target.dataset.cat;
+    const name = e.target.value.trim();
+    if(!name) return;
+    obData.usualFoods.push({id:uid(), catId, name});
+    render();
+  }
+  if(e.target.classList.contains('settings-custom-food')){
+    e.preventDefault();
+    const catId = e.target.dataset.cat;
+    const name = e.target.value.trim();
+    if(!name) return;
+    profile.usualFoods.push({id:uid(), catId, name});
+    saveProfile();
+    render();
+  }
+});
+
+function collectCustomFoodInputs(){
+  document.querySelectorAll('.ob-custom-food-input').forEach(inp=>{
+    const name = inp.value.trim();
+    if(name){
+      obData.usualFoods.push({id:uid(), catId:inp.dataset.cat, name});
+    }
+  });
+}
+
+init();
+})();
+</script>
+</body>
+</html>
